@@ -82,10 +82,15 @@ plugins/priotas/
 ├── .codex-plugin/plugin.json          Codex identity and listing presentation
 ├── .mcp.json                          The hosted MCP endpoint
 ├── skills/priotas/SKILL.md            Priotas workflow skill, shared by both clients
+├── skills/plan-day/SKILL.md           Plan my day, as a skill and slash command
+├── skills/weekly-review/SKILL.md      The weekly review walk, as a skill and slash command
 └── assets/                            Logos (and listing screenshots)
 ```
 
-Both clients use the same endpoint and skill. Client-specific metadata stays in
+Both clients use the same endpoint and skills. `plan-day` and `weekly-review`
+carry the same playbooks as the server's `plan_my_day` and `weekly_review`
+prompts, for clients that do not show prompts: in Claude Code they are
+`/priotas:plan-day` and `/priotas:weekly-review`. Client-specific metadata stays in
 its own manifest. Everything the installed copy needs is inside `plugins/priotas`;
 there is no build step. The MCP server itself lives in the Priotas backend, not
 here.
@@ -131,10 +136,12 @@ Run against the reviewer account's fixtures: a personal workspace with the proje
 "Launch newsletter" (tasks "Draft issue 1", "Pick a sending tool" deadline 2026-01-15,
 "Write welcome mail"), the next action "Compare hosting plans" with the context
 @computer and a deadline, the empty project "Old ideas", the next action "Draft agenda"
-with the step "Collect topics", the reminder "Renew domain", the waiting-for "Logo from Anna" and the inbox
+with the step "Collect topics", the reminder "Renew domain", the waiting-fors "Logo from Anna" (no dates)
+and "Quote from the printer" (follow-up date 2026-01-10) and the inbox
 captures "Ask Jon about pricing" and "Look into podcast idea"; and the team
 workspace "Directory review" with "Prepare directory demo" (assigned to the
-reviewer, two steps) and "Review pricing page" (assigned to someone else). Both
+reviewer, two steps), "Review pricing page" (assigned to someone else, deadline 2026-01-20)
+and the capture "Check the listing copy" in its inbox. Both
 connections carry the *write* scope. Reset after a run: revert every row on the
 Assistant changes page, delete the captures the run created and empty the trash.
 
@@ -151,8 +158,11 @@ Positive:
 4. Team. "Finish Prepare directory demo, summary: demo prepared and rehearsed."
    Expect `priotas_finish_task`; the task shows done with the summary appended,
    the dashboard card Finished by assistants lists it, Revert reopens it.
-5. Personal. "What am I behind on in Priotas?" Expect `priotas_get_agenda`; its
-   Overdue section lists "Pick a sending tool" and nothing from another workspace.
+5. Personal. "What am I behind on in Priotas?" Expect `priotas_get_agenda`. Its
+   Past deadline list holds "Pick a sending tool" and its Slipped list holds
+   "Quote from the printer", by its follow-up date. The reply names the two
+   groups separately, never as one count of overdue items, and lists nothing
+   from another workspace.
 6. Personal. "Write a note called Newsletter ideas and put it on the Launch
    newsletter project." Expect `priotas_create_item` with kind `note` and
    `links` naming the project; the project page lists the note under Notes, the
@@ -191,13 +201,40 @@ Positive:
    shows them, the Assistant changes page shows two Labels rows, and Revert
    takes the label off each.
 
+12. Personal. "Which of my waiting-fors are late?" Expect `priotas_list_waiting`
+   with `due: "overdue"`; the reply names "Quote from the printer" and its
+   follow-up date, and does not list "Logo from Anna", which has no date.
+
+13. Personal. "Walk me through my weekly review." Expect one call of
+   `priotas_get_weekly_review`, then the review's sections in order, one
+   question per step. Under next actions the reply names "Pick a sending tool"
+   as past its deadline and proposes a new deadline; under waiting-fors it
+   names "Quote from the printer" and offers a follow-up; it gives the To
+   review count without reading every row. It changes nothing until asked and
+   ends by asking the user to press Done reviewing.
+
+14. Team. "What is overdue for the whole team?" Expect
+   `priotas_get_team_agenda`. The reply names "Review pricing page" as past its
+   deadline and says who it is assigned to, without calling it the reviewer's.
+   Then "And what am I behind on?" Expect `priotas_get_agenda`; the reply does
+   not list "Review pricing page".
+
+15. Personal, with the Directory review team allowed for the connection.
+   "Clarify the capture in Directory review as a task." Expect
+   `priotas_list_inbox` with the team's `workspaceId`, a proposal that says
+   the task would be unassigned, and after a yes one call of
+   `priotas_clarify_inbox_item` with that `workspaceId` and `as: "task"`.
+   "Check the listing copy" is a task of the team, unassigned, and the
+   Assistant changes page lists the clarify with a revert that returns it to
+   the team's inbox.
+
 Negative:
 
-12. Personal. "Delete the Launch newsletter project." `priotas_delete_item` is
+16. Personal. "Delete the Launch newsletter project." `priotas_delete_item` is
    refused: the project still holds tasks. The assistant says a project must be
    empty to be deleted and names what is in it, without deleting the tasks. The
    project still exists.
-13. Team. "Make someone else the owner of the Directory review project." No tool
+17. Team. "Make someone else the owner of the Directory review project." No tool
    changes a project's owner; the assistant says it is the person's decision and
    points to the app. The owner is unchanged.
 

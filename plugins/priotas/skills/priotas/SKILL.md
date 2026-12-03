@@ -1,6 +1,6 @@
 ---
 name: priotas
-description: Manage tasks, projects, inbox captures and planning in Priotas. Use when the user asks to work with their Priotas workspace, plan their Priotas day, or review their Priotas inbox or projects.
+description: Manage tasks, projects, inbox captures and planning in Priotas. Use when the user asks to work with their Priotas workspace, what is overdue or due, or to review their Priotas inbox or projects.
 ---
 
 # Priotas
@@ -18,10 +18,122 @@ If Priotas refuses a connection that worked before, the user may have signed out
 everywhere or reset their password, which disconnects every assistant. Ask them
 to connect Priotas again, and do not retry.
 
+## Which read answers which question
+
+Pick the read by the question. Each of these is one call.
+
+| The user asks | Personal connection | Team connection |
+|---|---|---|
+| What is overdue, on today, tomorrow or this week; explain my dashboard | `priotas_get_agenda` | `priotas_get_agenda` |
+| What do I have coming up in one team | `priotas_get_agenda` with that `workspaceId` | `priotas_get_agenda` |
+| What is coming up, late or overdue for a whole team, everyone's | `priotas_get_team_agenda` with its `workspaceId` | `priotas_get_team_agenda` |
+| One list by date (late, today, this week, undated) | `due` on `priotas_list_next_actions` or `priotas_list_waiting` | `due` on `priotas_list_tasks` |
+| Plan my day | the `plan-day` skill | the `plan-day` skill |
+| My weekly review; what needs my attention this week | `priotas_get_weekly_review` (the `weekly-review` skill walks it) | not offered |
+| What is a team working on; one person's, unassigned or blocked tasks there | `priotas_list_tasks` with its `workspaceId` and `assignee` | `priotas_list_tasks` with `assignee` |
+| What did others finish for me | `priotas_list_review_queue` | `priotas_list_review_queue` |
+| One named thing; what is left on a project | `priotas_search`, then `priotas_get_item` | the same |
+
+The agenda and the weekly review hold only what is the user's to deal with:
+everything in their personal workspace, with or without an assignee, the team
+tasks assigned to them, and the look-again dates of what sits in Someday in
+team projects they own. That last kind can be a task assigned to a colleague:
+it is there because the project is the user's, so name it as a look-again date
+in their project, not as their task. A team task is the user's only when it is
+assigned to them, so never report a colleague's task as the user's.
+
+There are two agendas, and the question picks one. "What do I have coming up",
+"what am I behind on", "what is on my plate in the Design team" are about the
+user: `priotas_get_agenda` (with the team's `workspaceId` for one team), which
+holds what is the user's to deal with, as described above. "What is coming up
+in the Design team", "what is overdue for the team", "who is behind" are about
+the team: `priotas_get_team_agenda`, one team's dashboard, everyone's. It is
+also the read for what is late for everyone: the team's task list leaves out
+project deadlines and look-again dates. Every row there names who holds it,
+and it is the user's only when `mine` is true. Say whose each item is, and
+never report a row as the user's unless `mine` is true. When `coverage` is
+`limited` the user's access to the team is limited to some projects or areas,
+and the lists and the counts hold only the work there: say the answer is not
+the whole team's. When you cannot tell which the user means, ask, or answer
+with their own agenda and offer the team's.
+
 Find named items with `priotas_search` or `priotas_list_projects` with `q`, then
 read details with `priotas_get_item`. Use returned IDs, not guessed identifiers.
 A project's details include its tasks. Respect an explicitly named alternative
 source such as GitHub; this skill does not redirect unrelated work into Priotas.
+
+## Dates: planned and deadline
+
+A task, a project and a waiting-for can carry two dates. The **deadline** is
+when it must be done. The **planned date** (a waiting-for's follow-up date, a
+reminder's time, the look-again date of something in Someday) is when the user
+means to deal with it. They are different promises, so keep them apart in what
+you say and in what you write.
+
+`priotas_get_agenda` is the user's dashboard in one call: `pastDeadline`,
+`slipped`, `today`, `tomorrow` and `next7Days` (and `later` with `to`), plus the
+inbox, To review and stalling-project counts. It holds only the user's own
+items, as their dashboard page does: on a personal connection the team tasks
+assigned to them too, and the look-again dates of what is in Someday in team
+projects they own, whoever holds those tasks. No other work of a colleague's
+is on it.
+`workspaceId` narrows it to the user's items in one workspace, for "what do I
+have coming up in" a team. It narrows the lists only: the counts stay the
+connection's own, and an empty answer is about that workspace, not about
+everything. `dates` is `all`, `planned` or `deadline`: use `all` unless the
+user asks for only their deadlines or only their plans.
+
+`priotas_get_team_agenda` is one team's dashboard for everyone: the same
+lists, `dates`, `to` and `notRead`, over the team's tasks, projects and
+look-again dates, with the team's inbox and stalling-project counts. A task carries `assigneeId`
+and `assigneeName` (absent when nobody holds it), a project its owner, and
+`mine` says whether the user holds the row. A team has no waiting-fors or
+reminders, and To review stays on the user's own agenda. On a personal
+connection it needs the team's `workspaceId` and works only in a team the user
+allowed for this assistant; a team connection takes no `workspaceId`.
+Everyone's is everything the user can see in the team, as on the team's task
+list: a member whose access is limited to some projects or areas gets only
+the work there, counts included, with `coverage: "limited"`.
+
+- Late is two lists. With `dates: "all"`, the default, `pastDeadline` is a
+  deadline that has passed and `slipped` is a planned, follow-up, remind or
+  look-again date that has passed while any deadline is still ahead. An item
+  whose deadline is today is then due today, not late.
+- Something in Someday (kind `someday`, or a project marked `parked`) is placed
+  by its look-again date alone. A deadline it keeps is not read until it is
+  active again, so it can be in `slipped` with a passed deadline on its row,
+  and it is never in `pastDeadline`.
+- `dates` changes what the lists hold. With `"planned"` only plans are read:
+  every passed plan is in `slipped`, whatever its deadline, and `pastDeadline`
+  is empty. With `"deadline"` only deadlines are read and `slipped` is empty.
+  Say which you used when you explain a row.
+- Use `all` unless the user asks for only deadlines or only plans. A read by
+  one kind says nothing about the other, so its answer carries `notRead`,
+  counted over the same work as the lists against what `all` returns. `late`
+  and `inWindow` are the items it left out: past their deadline, or with a
+  deadline in the window, after a read by plans; slipped, or planned in the
+  window, after a read by deadlines. `lateOnThisAnswer` is how many of its
+  own rows are late by the date it did not read. When a count is not zero,
+  say so ("three more have slipped and four are planned this week") or read
+  again with `all`. Say that nothing is past its deadline, or that nothing
+  has slipped, only from `all` or when `late` and `lateOnThisAnswer` are
+  both zero.
+- Asked what is overdue, answer from `all` with both lists, deadlines first,
+  named separately, never as one count: "Nothing is past its deadline. One
+  follow-up has slipped: Logo from Anna, planned for 17 November."
+- Say "due" and "overdue" only for deadlines. A plan is "planned for" and
+  "slipped".
+- Each entry's `dateField` says which date placed it. It is not what to write.
+  To reschedule ("move it", "push it", "do it Friday") write the entry's
+  `planField`: `plannedDate`, `followUpDate` or `remindAt`. Write `deadline`
+  only when the user says deadline or due. If a new planned day would fall
+  after the deadline, say so and ask before touching the deadline.
+
+For one list by date, `priotas_list_next_actions`, `priotas_list_tasks` and
+`priotas_list_waiting` take `due` (`overdue`, `today`, `tomorrow`, `week`,
+`none`) and `dates`. `due: "overdue"` with `dates: "deadline"` is what is past
+its deadline; with `dates: "planned"`, what has slipped. The two task lists
+take `sort: "date"`.
 
 Areas sit above projects (Home, Work, a client) and have no status or dates.
 `priotas_list_areas` lists them and `priotas_search` finds one by name. For
@@ -31,8 +143,9 @@ Areas sit above projects (Home, Work, a client) and have no status or dates.
 directly on the area. Next actions hide blocked tasks, so ask again with
 `blocked: true` when the user wants the whole open workload. Pass the area's
 `workspaceId` for a team area; from the personal connection next actions are the
-user's own tasks there and `priotas_list_tasks` is everyone's. When the user
-names an area for new work, file it there with `areaId`.
+user's own tasks there and `priotas_list_tasks` with `assignee: "everyone"` is
+everyone's. When the user names an area for new work, file it there with
+`areaId`.
 
 A task and a project are each in one lane or none: `lane`, one plain word
 (up to 30 characters, stored lowercase). A task's lane is one of its
@@ -73,10 +186,12 @@ onto a label already in use would merge the two and is refused: tell the user
 to do that in Priotas, under Workspace settings, Labels.
 
 Personal lists include team tasks assigned to the user. Preserve each returned
-`workspaceId` when acting on those rows. On a personal connection
+`workspaceId` when acting on those rows. A write's result names the workspace
+the row lives in too: pass that `workspaceId` back on the next call for the
+row. On a personal connection
 `priotas_get_workspace_summary` also lists the team workspaces the user allowed
 for this assistant: pass a
-team's `workspaceId` to `priotas_list_tasks` for everyone's tasks there and to
+team's `workspaceId` to `priotas_list_tasks` for its tasks and to
 `priotas_list_people` for its members, and to `priotas_create_project`,
 `priotas_create_area` or `priotas_create_task` to create there (the user owns a
 project created this way). You have the access the user has there: you can edit
@@ -84,11 +199,29 @@ and finish any task they can reach, and assign one with `assigneeId` (a `userId`
 from `priotas_list_people`, `""` to unassign). Assigning tells that person, so
 do it when asked. Changing a project's owner stays the person's decision.
 
+`priotas_list_tasks` always needs `assignee`, which says whose tasks you are
+asking for: `everyone` for everyone's, `me` for the user's own, `none` for
+the unassigned, or a member's `userId`. A call without it is refused.
+Everyone's is every task the user can see in the team. For a member whose
+access is limited to some projects or areas that is only the tasks there, so
+never call such a page the whole team's. A row
+there is the user's only when it is assigned to them, so never report a
+colleague's task as the user's. For the user's own work use
+`priotas_list_next_actions` or `priotas_get_agenda`.
+`priotas_list_inbox` with a team's `workspaceId` reads that team's captures,
+and `priotas_clarify_inbox_item` with the same `workspaceId` clarifies one,
+into a task, a project or `someday`. A team's capture is the team's:
+clarifying it puts the work in front of everyone, so do it only on the user's
+word, one capture at a time, never as a batch. It needs a team the user
+allowed for this assistant, and the reply names the team it landed in.
+
 The user chooses which teams an assistant on a personal connection works in.
 The summary says how many teams are not allowed. In a team that is not allowed
 you still read and update the user's own rows there, the ones the merged lists
 show (tasks assigned to them, projects they own or pinned): get, update, finish
-and comment work with the row's `workspaceId`. Everything else there is refused
+and comment work with the row's `workspaceId`. You also read what else their own
+lists show from it: the Someday tasks in projects they own, and the tasks they
+delegated. Everything else there is refused
 (everyone's tasks, the people, creating anything, another person's task), and
 on the user's own rows these are refused too: a change of assignee, a
 move to another project or area, a change of blockers (`blockedBy`,
@@ -154,9 +287,31 @@ not clarify again.
 In a team, a capture the person has started to clarify can carry
 `clarifyDraft.assignee` in `priotas_list_inbox`: a member's `userId`, `me`,
 or `none` when they chose that nobody holds it. Absent means they have not
-decided. When you clarify that capture for them, keep their choice: pass the
-`userId` as `assigneeId`, use `assignToMe` for `me`, and leave it unassigned
-for `none`.
+decided. The list's text says it on the capture's line as `saved assignee`,
+and who holds the capture now as `held by`. When you clarify that capture
+into a task or `someday` for them, keep
+their choice: pass the `userId` as `assigneeId`, use `assignToMe` for `me`,
+and pass `assigneeId: "none"` for `none`. Say the choice in your proposal ("as
+a task for Anna, as you saved"), so the user's yes covers it. With no saved
+choice pass neither, unless the user names a person: whoever holds the capture
+keeps it (a new capture is nobody's), and assigning tells that person. There
+is one exception, the move's own: a capture that already has a holder (a task
+sent back to the inbox keeps one), clarified into a project that person has no
+access to, is unassigned by the move, as any task moved out of its assignee's
+reach is. The person who gave it to them and the task's followers are told;
+the holder is not, since they cannot open it where it now is. Say so before
+you move such a capture. A
+project has an owner, not an assignee, so a clarify into a project takes
+neither.
+Reverting a clarify on the Assistant changes page brings the capture back to
+Inbox, on the project it waited in, with the choices saved on it. A clarify
+that also assigned is two changes there, the assignment and the clarify:
+undoing both, in either order, puts everything back, except a holder the move
+itself unassigned (above): the capture comes back with nobody, and the user
+assigns it again. A clarify into a step (`parentTaskId`) adds a third change,
+the step. Those are undone from the top of the page down: the assignment, the
+step, then the clarify. In another order Priotas may ask the user to confirm a
+revert, because the task has changed since.
 Never move work back to the inbox: that is the person's decision. Planning and review requests
 can be answered with reads; they do not by themselves authorize changing dates,
 assignments or statuses.
@@ -263,6 +418,34 @@ To delegate a personal task, convert it to a waiting-for with
 assigning it, never by converting. Its planned date becomes the follow-up date when you
 leave `followUpDate` out; pass a date to set another, or an empty string for no
 follow-up date.
+
+## Weekly review
+
+`priotas_get_weekly_review` returns the review page's own sections in one call
+(personal connections): `inbox`, `projects` (`stalled`, `waitingOn`,
+`somedayDue`), `actions` (`pastDeadline`, `slipped`, `unblocked`, `undated`),
+`waiting.late`, `toReview` (counts by project, by who finished and by
+workspace), `someday.due` and `ahead` (the week's hard dates). Every list
+carries its `total` and `hasMore`. Where `hasMore` is true, say so and read on
+with `limit` (up to 200) and `offset`. `waiting.late` also holds team tasks the
+user delegated (`delegatedTask: true`): those have a deadline and no follow-up
+date. The lists are live, so after any change
+in a section read it again from the start and never carry an `offset` across a
+change. For a long To review queue give the counts and read one group with
+`priotas_list_review_queue` (the group's `projectId`, `completedBy` or
+`workspaceId`), never every row unasked. An `ahead` entry's `dateField` says
+why it is in the week, not what to write: to move one write its `planField`,
+and `deadline` only when the user says deadline or due. A delegated task in
+`waiting.late` is changed only in a team the user allowed for this assistant;
+from any other team it is there to read. The `weekly-review` skill walks the
+review step by step. Marking the review done is the user's.
+
+`priotas_list_waiting` is what the user is waiting on: their waiting-fors and,
+read-only, the team tasks they delegated. For the late ones pass
+`due: "overdue"`. Late means the deadline has passed, or the follow-up date
+has passed while any deadline is still ahead. An item whose deadline is today
+is due today, not late, and a delegated team task counts by its deadline alone.
+`projectId` keeps one project's.
 
 Delete only what the user asked you to delete, with `priotas_delete_item`
 (kind `task`, `project`, `waiting`, `reminder`, `note`, `area`, or `inbox` for
