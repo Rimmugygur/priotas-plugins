@@ -14,6 +14,10 @@ connecting server inside that search. Only when the tools stay unavailable, ask
 the user to connect Priotas and start a new conversation. Never request tokens
 or passwords in chat.
 
+If Priotas refuses a connection that worked before, the user may have signed out
+everywhere or reset their password, which disconnects every assistant. Ask them
+to connect Priotas again, and do not retry.
+
 Find named items with `priotas_search` or `priotas_list_projects` with `q`, then
 read details with `priotas_get_item`. Use returned IDs, not guessed identifiers.
 A project's details include its tasks. Respect an explicitly named alternative
