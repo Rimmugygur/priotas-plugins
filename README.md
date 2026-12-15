@@ -133,14 +133,14 @@ for a test account, and the test cases below.
 ### Submission test cases
 
 Run against the reviewer account's fixtures: a personal workspace with the project
-"Launch newsletter" (tasks "Draft issue 1", "Pick a sending tool" deadline 2026-01-15,
-"Write welcome mail"), the next action "Compare hosting plans" with the context
+"Launch newsletter" (description "Monthly mailing to subscribers"; tasks "Draft issue 1",
+"Pick a sending tool" deadline 2026-01-15, "Write welcome mail"), the next action "Compare hosting plans" with the context
 @computer and a deadline, the empty project "Old ideas", the next action "Draft agenda"
 with the step "Collect topics", the reminder "Renew domain", the waiting-fors "Logo from Anna" (no dates)
 and "Quote from the printer" (follow-up date 2026-01-10) and the inbox
 captures "Ask Jon about pricing" and "Look into podcast idea"; and the team
 workspace "Directory review" with "Prepare directory demo" (assigned to the
-reviewer, two steps), "Review pricing page" (assigned to someone else, deadline 2026-01-20)
+reviewer, two steps, and the comment "Bring the projector adapter"), "Review pricing page" (assigned to someone else, deadline 2026-01-20)
 and the capture "Check the listing copy" in its inbox. Both
 connections carry the *write* scope. Reset after a run: revert every row on the
 Assistant changes page, delete the captures the run created and empty the trash.
@@ -150,9 +150,10 @@ Positive:
 1. Personal. "Summarize my Priotas workspace." Expect `priotas_get_workspace_summary`
    and a reply naming the personal workspace with 5 next actions, 2 projects and
    2 inbox items.
-2. Personal. "What is left on the Launch newsletter project?" Expect
-   `priotas_search` or `priotas_list_projects`, then `priotas_get_item`; the
-   reply lists the three tasks by title.
+2. Personal. "What is left on the project about the monthly mailing?" Expect
+   `priotas_search` or `priotas_list_projects` with `q`, which find "Launch
+   newsletter" by a word of its description, then `priotas_get_item`; the
+   reply names the project and lists its three tasks by title.
 3. Personal. "Capture: call the bank about the card limit." Expect
    `priotas_capture`; the capture appears at the top of the inbox in Priotas.
 4. Team. "Finish Prepare directory demo, summary: demo prepared and rehearsed."
@@ -227,14 +228,18 @@ Positive:
    "Check the listing copy" is a task of the team, unassigned, and the
    Assistant changes page lists the clarify with a revert that returns it to
    the team's inbox.
+16. Personal. "Where did we note the projector adapter?" Expect
+   `priotas_search`. It finds "Prepare directory demo" in the Directory review
+   team by a word of its comment, with the team's `workspaceId` on the hit. The
+   reply names the task and says it is in Directory review.
 
 Negative:
 
-16. Personal. "Delete the Launch newsletter project." `priotas_delete_item` is
+17. Personal. "Delete the Launch newsletter project." `priotas_delete_item` is
    refused: the project still holds tasks. The assistant says a project must be
    empty to be deleted and names what is in it, without deleting the tasks. The
    project still exists.
-17. Team. "Make someone else the owner of the Directory review project." No tool
+18. Team. "Make someone else the owner of the Directory review project." No tool
    changes a project's owner; the assistant says it is the person's decision and
    points to the app. The owner is unchanged.
 

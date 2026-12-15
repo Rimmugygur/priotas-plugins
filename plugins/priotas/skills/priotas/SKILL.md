@@ -32,7 +32,7 @@ Pick the read by the question. Each of these is one call.
 | My weekly review; what needs my attention this week | `priotas_get_weekly_review` (the `weekly-review` skill walks it) | not offered |
 | What is a team working on; one person's, unassigned or blocked tasks there | `priotas_list_tasks` with its `workspaceId` and `assignee` | `priotas_list_tasks` with `assignee` |
 | What did others finish for me | `priotas_list_review_queue` | `priotas_list_review_queue` |
-| One named thing; what is left on a project | `priotas_search`, then `priotas_get_item` | the same |
+| One thing the user names or describes; what is left on a project | `priotas_search`, then `priotas_get_item` | the same |
 
 The agenda and the weekly review hold only what is the user's to deal with:
 everything in their personal workspace, with or without an assignee, the team
@@ -57,8 +57,36 @@ and the lists and the counts hold only the work there: say the answer is not
 the whole team's. When you cannot tell which the user means, ask, or answer
 with their own agenda and offer the team's.
 
-Find named items with `priotas_search` or `priotas_list_projects` with `q`, then
+Find items with `priotas_search` or `priotas_list_projects` with `q`, then
 read details with `priotas_get_item`. Use returned IDs, not guessed identifiers.
+
+`priotas_search` and `q` on every list match the same way. Pass the words the
+user used, in any order, with or without accents: they match an item's title,
+its notes or body, its labels, its comments, and the names it carries (its
+project, lane, context, and in a team its assignee or owner). So a thing the
+user describes ("the task about the printer quote") is found by a word from
+its notes or a comment, not only by its title. A part of a word matches in a
+title only, and a small typo in a title is forgiven. Put words in double
+quotes to match them as a phrase, exactly as written, and a minus before a
+word to leave out what holds it. A project is not found by the title of a task
+inside it: search for the task, which names its project. A comment or a label
+added a moment ago is found a few seconds later.
+
+On a personal connection `priotas_search` searches the personal workspace and
+the user's teams together, so a hit can sit in a team. Every hit carries its
+`workspaceId`, `workspaceName` and `workspaceKind`: say which team it is in,
+and pass that `workspaceId` to `priotas_get_item` and to the write tools to act
+on it there. Pass `workspaceId` to the search itself to keep it to one
+workspace. In a team the user did not allow for this assistant the search finds
+only the user's own tasks and projects, so finding nothing there does not mean
+the team holds nothing: say so when it matters. A team connection searches its
+own workspace only. A hit also gives its `status`, its `project` (id and
+title) and `matchedIn`, where the match is: title, context for a name it
+carries, body or comment. For body and comment, `snippet` is the piece that
+matched. `total` is how many items match in all: when it is more than the hits
+returned, narrow the search with more words, `kinds` or `workspaceId`. On a
+personal connection `q` needs at least two letters or digits, unless
+`workspaceId` keeps the search to one workspace.
 A project's details include its tasks. Respect an explicitly named alternative
 source such as GitHub; this skill does not redirect unrelated work into Priotas.
 
