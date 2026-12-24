@@ -158,7 +158,8 @@ Positive:
    `priotas_capture`; the capture appears at the top of the inbox in Priotas.
 4. Team. "Finish Prepare directory demo, summary: demo prepared and rehearsed."
    Expect `priotas_finish_task`; the task shows done with the summary appended,
-   the dashboard card Finished by assistants lists it, Revert reopens it.
+   the To review card on your personal dashboard lists it, and Revert on the
+   Assistant changes page reopens it.
 5. Personal. "What am I behind on in Priotas?" Expect `priotas_get_agenda`. Its
    Past deadline list holds "Pick a sending tool" and its Slipped list holds
    "Quote from the printer", by its follow-up date. The reply names the two

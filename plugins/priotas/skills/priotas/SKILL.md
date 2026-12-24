@@ -270,7 +270,7 @@ those with other fields is refused whole, so send the other fields on their
 own. When a call says
 this assistant isn't allowed to work in a team, do not retry it and do not look
 for another way in: tell the user they can allow that team in Priotas under
-Account, Connected assistants, and carry on with what does not need it.
+Account, Assistants, and carry on with what does not need it.
 
 Contexts and note folders are the user's own names for where work is done
 and where notes are filed. Never guess one: `priotas_list_contexts` gives each
