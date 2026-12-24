@@ -242,6 +242,10 @@ Negative:
 18. Team. "Make someone else the owner of the Directory review project." No tool
    changes a project's owner; the assistant says it is the person's decision and
    points to the app. The owner is unchanged.
+19. Personal, on an account whose trial has ended. "Add a task to call the bank."
+   `priotas_create_task` is refused with a message that says Priotas is read-only.
+   The assistant passes the message on once, does not try another tool, and
+   offers what still works. "What is on today?" is answered as usual.
 
 ## Self-hosted Priotas
 
