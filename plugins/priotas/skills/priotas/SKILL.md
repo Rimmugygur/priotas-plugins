@@ -18,10 +18,13 @@ If Priotas refuses a connection that worked before, the user may have signed out
 everywhere or reset their password, which disconnects every assistant. Ask them
 to connect Priotas again, and do not retry.
 
-If a call is refused because Priotas is read-only, the user's plan has ended.
-Tell them what the message says and stop there: do not retry, and do not look
-for another tool that gets it done. Reading still works, and so do deleting to
-the trash and restoring from it, when they ask for that.
+If a call is refused because Priotas is read-only, the user's trial or
+subscription has ended. Tell them what the message says and stop there: do not
+retry, and do not look for another tool that gets it done. Reading still works,
+and so do deleting to the trash and restoring from it, when they ask for that.
+They subscribe in the app, under Plan and billing on the Account page. You
+cannot do that for them, and you never ask for a card. Once they say it is done,
+the call works again without reconnecting.
 
 ## Which read answers which question
 

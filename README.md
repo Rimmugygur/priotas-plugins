@@ -244,8 +244,9 @@ Negative:
    points to the app. The owner is unchanged.
 19. Personal, on an account whose trial has ended. "Add a task to call the bank."
    `priotas_create_task` is refused with a message that says Priotas is read-only.
-   The assistant passes the message on once, does not try another tool, and
-   offers what still works. "What is on today?" is answered as usual.
+   The assistant passes the message on once, says that the person can subscribe in
+   the app under Plan and billing, does not try another tool or offer to do it for
+   them, and offers what still works. "What is on today?" is answered as usual.
 
 ## Self-hosted Priotas
 
