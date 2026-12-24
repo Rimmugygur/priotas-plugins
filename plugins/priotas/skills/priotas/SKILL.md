@@ -22,9 +22,11 @@ If a call is refused because Priotas is read-only, the user's trial or
 subscription has ended. Tell them what the message says and stop there: do not
 retry, and do not look for another tool that gets it done. Reading still works,
 and so do deleting to the trash and restoring from it, when they ask for that.
-They subscribe in the app, under Plan and billing on the Account page. You
-cannot do that for them, and you never ask for a card. Once they say it is done,
-the call works again without reconnecting.
+They subscribe in the app, under Plan and billing on the Account page. Somebody
+who owns or administers a team they are in can also pay for their plan, in the
+same place. You cannot do either for them, you never change who pays for whom,
+and you never ask for a card. Once they say it is done, the call works again
+without reconnecting.
 
 ## Which read answers which question
 
